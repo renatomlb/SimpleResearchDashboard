@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUNEX Research Publications Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e2e5ea;
+    --text: #1a1d23;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-light: #eff4ff;
+    --accent2: #0891b2;
+    --success: #059669;
+    --warning: #d97706;
+    --radius: 10px;
+    --shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.04);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    color: var(--text);
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 2px;
+  }
+
+  /* ── Main layout ── */
+  .main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* ── Filters ── */
+  .filter-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; min-width: 160px; flex: 1; }
+  .filter-group label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .filter-group select {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: var(--text);
+    background: white;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .filter-group select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .filter-reset {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+    align-self: flex-end;
+  }
+  .filter-reset:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Summary cards ── */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .metric-card .label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 8px;
+  }
+  .metric-card .value {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .metric-card .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .metric-card:nth-child(2) .value { color: var(--accent2); }
+  .metric-card:nth-child(3) .value { color: var(--success); }
+  .metric-card:nth-child(4) .value { color: var(--warning); }
+
+  /* ── Charts ── */
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .chart-card h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 16px;
+  }
+  .chart-wrap { position: relative; height: 240px; }
+
+  /* ── Pivot table ── */
+  .pivot-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .pivot-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .pivot-header h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-right: auto;
+  }
+  .pivot-control { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .pivot-control label { color: var(--muted); font-weight: 500; }
+  .pivot-control select {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    background: white;
+    cursor: pointer;
+    outline: none;
+    color: var(--text);
+  }
+  .pivot-control select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+
+  .pivot-table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    background: #f8f9fb;
+    padding: 9px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  tr:hover td { background: var(--accent-light); }
+  .total-row td, .total-col { background: #f8f9fb !important; font-weight: 600; }
+  .total-row td { border-top: 2px solid var(--border); }
+  td.num, th.num { text-align: right; }
+  td.zero { color: #ccc; }
+  td.heat-1 { background: #eff6ff; }
+  td.heat-2 { background: #dbeafe; }
+  td.heat-3 { background: #bfdbfe; }
+  td.heat-4 { background: #93c5fd; color: #1e3a8a; }
+  td.heat-5 { background: #3b82f6; color: white; font-weight: 600; }
+
+  /* ── Article list ── */
+  .articles-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .articles-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .articles-header h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-right: auto;
+  }
+  .articles-header .count-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .article-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: start;
+  }
+  .article-item:last-child { border-bottom: none; }
+  .article-dept {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .article-pub {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .article-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .article-year {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .article-doi {
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .article-doi:hover { text-decoration: underline; }
+  .no-results {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 0;
+    font-size: 14px;
+  }
+
+  @media (max-width: 900px) {
+    .main { padding: 16px; }
+    .header { padding: 16px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .charts { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .filter-bar { flex-direction: column; }
+    .filter-group { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>LUNEX Research Publications</h1>
+  <p>Interactive dashboard &mdash; 2024&ndash;2026</p>
+</header>
+
+<main class="main">
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>Year</label>
+      <select id="f-year"><option value="">All years</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Department</label>
+      <select id="f-dept"><option value="">All departments</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Affiliation 1</label>
+      <select id="f-aff1"><option value="">All</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Affiliation 2</label>
+      <select id="f-aff2"><option value="">All</option></select>
+    </div>
+    <button class="filter-reset" onclick="resetFilters()">Reset filters</button>
+  </div>
+
+  <!-- Metrics -->
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="label">Total Articles</div>
+      <div class="value" id="m-total">0</div>
+      <div class="sub" id="m-total-sub">&nbsp;</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">Departments</div>
+      <div class="value" id="m-depts">0</div>
+      <div class="sub" id="m-depts-sub">&nbsp;</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">Years Covered</div>
+      <div class="value" id="m-years">0</div>
+      <div class="sub" id="m-years-sub">&nbsp;</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">Dual Affiliation</div>
+      <div class="value" id="m-dual">0</div>
+      <div class="sub" id="m-dual-sub">&nbsp;</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts">
+    <div class="chart-card">
+      <h2>Articles per Department</h2>
+      <div class="chart-wrap"><canvas id="chart-dept"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h2>Articles per Year</h2>
+      <div class="chart-wrap"><canvas id="chart-year"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Pivot Table -->
+  <div class="pivot-card">
+    <div class="pivot-header">
+      <h2>Pivot Table</h2>
+      <div class="pivot-control">
+        <label>Rows</label>
+        <select id="pivot-row">
+          <option value="department">Department</option>
+          <option value="year">Year</option>
+          <option value="affiliation_1">Affiliation 1</option>
+          <option value="affiliation_2">Affiliation 2</option>
+        </select>
+      </div>
+      <div class="pivot-control">
+        <label>Columns</label>
+        <select id="pivot-col">
+          <option value="year">Year</option>
+          <option value="department">Department</option>
+          <option value="affiliation_1">Affiliation 1</option>
+          <option value="affiliation_2">Affiliation 2</option>
+        </select>
+      </div>
+    </div>
+    <div class="pivot-table-wrap">
+      <table id="pivot-table"></table>
+    </div>
+  </div>
+
+  <!-- Article List -->
+  <div class="articles-card">
+    <div class="articles-header">
+      <h2>Publications</h2>
+      <span class="count-badge" id="article-count">0 articles</span>
+    </div>
+    <div id="article-list"></div>
+  </div>
+
+</main>
+
+<script>
+const RAW = [{"id":23,"department":"ISM","year":2024,"name":"Mathieu Winand","publication":"Van Hoye, A., Geidne, S., Vuillemin, A., Dowd, K., Glibo, I., Heck, S., ... & Winand, M. (2023). Health promoting sports federations: theoretical foundations and guidelines. Frontiers in Public Health, 11, 1147899.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.1093/eurpub/ckad160.045"},{"id":24,"department":"ISM","year":2024,"name":"Igor Perechuda","publication":"Perechuda, I. (2024), Managing sport transformation for good, Sport, Business and Management, Vol. 14 No. 2, pp. 133-135. https://doi.org/10.1108/SBM-03-2024-150","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1108/SBM-03-2024-150"},{"id":25,"department":"ISM","year":2024,"name":"Mathieu Winand","publication":"Yang, K., Dimeo, P., Winand, M., & Yun, Y. (2024). Stakeholders’ perspectives on the effectiveness of the Chinese anti-doping education policy. International Journal of Sport Policy and Politics, 16(1), 117-133.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://www.tandfonline.com/doi/abs/10.1080/19406940.2023.2271926"},{"id":26,"department":"ISM","year":2024,"name":"Mathieu Winand","publication":"Anagnostopoulos, C., Winand, M., & Botwina, G. (2024). Assessing the perceived importance and difficulty of implementing good governance principles in national sport federations. Managing Sport and Leisure, 1-17.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://www.tandfonline.com/doi/abs/10.1080/23750472.2024.2387064"},{"id":27,"department":"ISM","year":2024,"name":"Sebastian Merten, Mathieu Winand","publication":"Merten, S., Schmidt, S. L., & Winand, M. (2024). Unlocking value: exploring digital transformation's influence on knowledge management of national football associations. European Sport Management Quarterly, 1-21.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/16184742.2024.2400142"},{"id":84,"department":"PT","year":2024,"name":"Raphael Martins de Abreu","publication":"ABREU, R.M.; NEVES, V. R.; CAIRO, B. (2024). Editorial: Measurements of Cardiorespiratory Coupling Applied to Sports and Rehabilitation Medicine: Insights, Implications and Perspectives. FRONTIERS IN NETWORK PHYSIOLOGY. https://10.3389/fnetp.2024.1370452","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3389/fnetp.2024.1370452"},{"id":85,"department":"PT","year":2024,"name":"Raphael Martins de Abreu, Michela Bernini, Camilo Corbellini","publication":"BEAUJOLIN, A.; MANÉ, J.; PRESSE, C.; BARBOSA-SILVA, J.; BERNINI, M.; CORBELLINI, C.; ABREU, R.M.(2024). Inspiratory Muscle Training Intensity in Patients Living with Cardiovascular Diseases: A Systematic Review. HEARTS. 5(1):75-90. https://doi.org/10.3390/hearts5010006","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/hearts5010006"},{"id":80,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Zanconato, L., Rossettini, G., Mourad, F., Cotrozzi, M., Carità, E., Di Filippo, L., Turolla, A., Smania, N., Picelli, A., Valè, N., & Maselli, F. (2023). Ewing's sarcoma in a young man mimicking lateral elbow pain: A case report with 2 years follow-up. Physiotherapy research international : the journal for researchers and clinicians in physical therapy, e2063. Advance online publication. https://doi.org/10.1002/pri.2063","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/pri.2063"},{"id":86,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Kranenburg HA, Kerry R, Taylor A, Mourad F, Puentedura E, Hutting N. Correspondence re: de Best et al. J Physiother. 2024 Jan;70(1):78. doi: 10.1016/j.jphys.2023.11.008. Epub 2023 Dec 9. PMID: 38072713.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.1016/j.jphys.2023.11.008"},{"id":87,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Young I, Dunning J, Butts R, Bliton P, Zacharko N, Garcia J, Mourad F, Charlebois C, Gorby P, Fernández-de-Las-Peñas C. Spinal manipulation and electrical dry needling as an adjunct to conventional physical therapy in patients with lumbar spinal stenosis: a multi-center randomized clinical trial. Spine J. 2023 Dec 14:S1529-9430(23)03563-5. doi: 10.1016/j.spinee.2023.12.002. Epub ahead of print. PMID: 38103739.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.1016/j.spinee.2023.12.002"},{"id":88,"department":"PT","year":2024,"name":"Raphael Martins de Abreu","publication":"BARBOSA-SILVA, J; ABREU, R.M.; BORGHI-SILVA, A.; PORTA, A.; CATAI, A.M.; DRIUSSO, P. (2024) Pelvic floor muscles contraction may stimulate the cardiac autonomic control of heart rate in postmenopausal women: a cross-sectional study. BRAZILIAN JOURNAL OF PHYSICAL THERAPY. 28 (1). https://doi.org/10.1016/j.bjpt.2024.100800","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1016/j.bjpt.2024.100800"},{"id":89,"department":"PT","year":2024,"name":"Raphael Martins de Abreu","publication":"PORTA, A.; ABREU, R.M.; BARI, V.; GELPI, F.; DE MARIA, B.; CATAI, A.M.; CAIRO, B. (2024) On the validity of the state space correspondence strategy based on k-nearest neighbor cross-predictability in assessing directionality in stochastic systems: application to cardiorespiratory coupling estimation. CHAOS. 34 (5). https://doi.org/10.1063/5.0192645","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1063/5.0192645"},{"id":94,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Brindisino F, Garzonio F, Giovannico G, Isaia F, Fiorentino F, Cavaggion C, Mourad F, Innocenti T. Spinal manipulation does not improve short-term pain and function in persons with painful shoulder: a systematic review with meta-analysis. Disabil Rehabil. 2024 Feb 29:1-18. doi: 10.1080/09638288.2024.2322025. Epub ahead of print. PMID: 38420943.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/09638288.2024.2322025"},{"id":95,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Dunning J, Mourad F, Bliton P, Charlebois C, Gorby P, Zacharko N, Layson B, Maselli F, Young I, Fernández-de-Las-Peñas C. Percutaneous tendon dry needling and thrust manipulation as an adjunct to multimodal physical therapy in patients with lateral elbow tendinopathy: A multicenter randomized clinical trial. Clin Rehabil. 2024 Apr 26:2692155241249968. doi: 10.1177/02692155241249968. Epub ahead of print. PMID: 38676324.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1177/02692155241249968"},{"id":96,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Gagnon P, Dunning J, Bliton P, Charlebois C, Henry N, Gorby P, Mourad F. Dry needling in the management of chronic tension-type headache associated with levator scapulae syndrome: A case report. Clin Case Rep. 2024 Apr 30;12(5):e8858. doi: 10.1002/ccr3.8858. PMID: 38689684; PMCID: PMC11060885.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/ccr3.8858"},{"id":97,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Mourad F, Scotto I, Dunning J, Giudice A, Maritati G, Maselli F, Kranenburg R, Taylor A, Kerry R, Hutting N. Recognition of a patient with neck autonomic dysfunction: findings from a rare case report of harlequin syndrome in direct access physiotherapy. J Man Manip Ther. 2024 May 17:1-8. doi: 10.1080/10669817.2024.2349338. Epub ahead of print. PMID: 38757409.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/10669817.2024.2349338"},{"id":98,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Kerry R, Young KJ, Evans DW, Lee E, Georgopoulos V, Meakins A, McCarthy C, Cook C, Ridehalgh C, Vogel S, Banton A, Bergström C, Mazzieri AM, Mourad F, Hutting N. A modern way to teach and practice manual therapy. Chiropr Man Therap. 2024 May 21;32(1):17. doi: 10.1186/s12998-024-00537-0. PMID: 38773515; PMCID: PMC11110311.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1186/s12998-024-00537-0"},{"id":99,"department":"PT","year":2024,"name":"Raphael Martins de Abreu, Roberto Meroni, Camilo Corbellini","publication":"Baran, C; Belgacem, S.; Paillet, M.; Abreu, R.M.; Araujo, F.X.; Meroni, R.; Corbellini, C. Active commuting as a factor of cardiovascular disease prevention: A systematic review. Journal of Functional Morphology and Kinesiology. 2024. doi:https://doi.org/10.3390/jfmk9030125","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/jfmk9030125"},{"id":100,"department":"PT","year":2024,"name":"Raphael Martins de Abreu","publication":"CIOLAC, EMMANUEL GOMES ; BABJAKOVA, J. ; ABREU, RAPHAEL M. ; MAO, S. ; QIAN, G. ; AMARAL, V. T. ; WRZESINSKI, B. ; FERRON, A. J. T. ; OSSOWSKI, Z. ; FERRON, F. V. F. ; YENIĞ ; FERNANDES, B. ; RODRIGUES, L. M. ; GABULOVA, R. Role of sex and training characteristics on exercise effects on cardiovascular aging: protocol for a systematic review with meta-analysis of randomized trials. SYSTEMATIC REVIEW. 2024. doi: https://doi.org/10.1186/s13643-024-02644-8","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1186/s13643-024-02644-8"},{"id":101,"department":"PT","year":2024,"name":"Raphael Martins de Abreu","publication":"BARBOSA-SILVA, J. ; DRIUSSO, P. ; FERREIRA, E. A. G. ; ABREU, R. M. . Exploring the efficacy of artificial intelligence: a comprehensive analysis of CHAT-GPT'S accuracy and completeness in addressing urinary incontinence queries. Neurourology and Urodynamics. 2024 doi: https://doi.org/10.1002/nau.25603","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/nau.25603"},{"id":102,"department":"PT","year":2024,"name":"Raphael Martins de Abreu, Camilo Corbellini","publication":"STARKO, G.; MULLER, D.; LIPKA, A.; FEIEREISEN, P.; CORBELLINI, C.; ABREU, R. M. Effects of respiratory muscle training pre- and post- cardiac surgery in adults: A scoping review. Journal of Cardiovascular Development And Disease. 11(11), 351, 2024. doi: https://doi.org/10.3390/jcdd11110351","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/jcdd11110351"},{"id":103,"department":"PT","year":2024,"name":"Raphael Martins de Abreu","publication":"BARBOSA-SILVA, J. ; DRIUSSO, P. ; FERREIRA, E. A. G. ; ABREU, R. M. REPLY TO THE COMMENT ON 'A COMPREHENSIVE ANALYSIS OF CHATGPT'S ACCURACY AND COMPLETENESS IN ADDRESSING URINARY INCONTINENCE'. Neurourology and Urodynamics. 2024. doi: 10.1002/nau.25632","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/nau.25632"},{"id":104,"department":"PT","year":2024,"name":"Raphael Martins de Abreu","publication":"BREUIL-MARSAL, Z. ; GODEK, C. ; LOTTI, A. ; FEIEREISEN, P. ; MARCAL, I. R. ; REHDER-SANTOS, P. ; MILAN-MATTOS, J. C. ; ABREU, R. M. Acute and chronic effects of inspiratory muscle training in patients with type 2 diabetes mellitus: A systematic review of randomized controlled trials. Frontiers In Sports And Active Living. 2024. https://doi.org/10.3389/fspor.2024.1423308","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3389/fspor.2024.1423308"},{"id":105,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Asquini G, Pisacane G, Maselli F, Galeoto G, Mourad F, Bizzarri P, Balli E, Bagnoli C, Manzari A, Pernici M, Giusti A, Falla D. Effectiveness of resistance training of masticatory muscles for patients with temporomandibular disorders: protocol for a systematic review. BMJ Open. 2024 Oct 16;14(10):e083133. doi: 10.1136/bmjopen-2023-083133. PMID: 39414290; PMCID: PMC11487846.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1136/bmjopen-2023-083133"},{"id":106,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Saueressig T, Dunning J, Mourad F, Bliton P, Young I. Comment on \"Which Portion of Physiotherapy Treatments' Effect Is Not Attributable to the Specific Effects in People With Musculoskeletal Pain? A Meta-analysis of Randomized Placebo-Controlled Trials\" by Ezzatvar et al. J Orthop Sports Phys Ther. 2024 Dec;54(12):783-784. doi: 10.2519/jospt.2024.0201. PMID: 39602234.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.2519/jospt.2024.0201"},{"id":107,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Feller D, Chiarotto A, Koes B, Maselli F, Mourad F. Red flags for potential serious pathologies in people with neck pain: a systematic review of clinical practice guidelines. Arch Physiother. 2024 Dec 4;14:105-115. doi: 10.33393/aop.2024.3245. PMID: 39639931; PMCID: PMC11618059.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.33393/aop.2024.3245"},{"id":108,"department":"PT","year":2024,"name":"Firas Mourad","publication":"Franceschi G, Scotto I, Maselli F, Mourad F, Gallotti M. Hands-On Versus Hands-Off Treatment of Hip-Related Nonspecific Musculoskeletal Diseases: A Systematic Review. J Funct Morphol Kinesiol. 2024 Dec 7;9(4):262. doi: 10.3390/jfmk9040262. PMID: 39728246; PMCID: PMC11678836.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/jfmk9040262"},{"id":48,"department":"SES","year":2024,"name":"Fraser Carson, Mathilde Jeanne, Felippe Toledo","publication":"Jeanne, M., Carson, F., and Toledo, F. (2024). Neuroanatomical correlates of anxiety disorders and their implications in manifestations of cognitive and behavioural symptoms. Psych, 6(1), 34-44. doi.org/10.3390/psych6010003","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/psych6010003"},{"id":52,"department":"SES","year":2024,"name":"Thorben Hülsdünker","publication":"Validity of a motor-cognitive dual-task agility test in elite youth football players","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/ejsc.12153"},{"id":53,"department":"SES","year":2024,"name":"Thorben Hülsdünker","publication":"Effects of 6-Week Motor-Cognitive Agility Training on Football Test Performance in Adult Amateur Players - A Three-Armed Randomized Controlled Trial","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.52082/jssm.2024.276"},{"id":null,"department":"R&D","year":2024,"name":"Pizzocaro Serena","publication":"B. M. Vittoria Guerra, M. Schmid, S. Sozzi, S. Pizzocaro, A. M. De Nunzio and S. Ramat; Adopting BiLSTM for Gait Phase Recognition in Exoskeleton Control via sEMG Signals; 2024 IEEE International Symposium on Medical Measurements and Applications (MeMeA), Eindhoven, Netherlands, 2024, pp. 1-6. doi: 10.1109/MeMeA60663.2024.10596737.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://ieeexplore.ieee.org/document/10596737"},{"id":55,"department":"","year":2024,"name":"Khatija Bahdur","publication":"Bahdur K, Ngwenya N, Dell’Oca D & Bahdur Z. (2024). Migration trends of female African footballers who competed at the Women’s African  Cup of Nations over the last decade (2012-2022). African Journal of Gender, Society and Development. 13(1):25-43.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://journals.co.za/doi/abs/10.31920/2634-3622/2024/v13n1a2#:~:text=https%3A//hdl.handle.net/10520/ejc%2Daa_jgida1_v13_n1_a2"},{"id":null,"department":"SES","year":2024,"name":"Khatija Bahdur, Miguel Martins, Fraser Carson","publication":"Bahdur, K., Martins, M., & Carson, F. (2024). Physical activity promotion: A cross-sectional study exploring the practice, attitudes, and barriers amongst Luxembourg’s healthcare professionals. Health Promotion & Physical Activity, 27(2), 1–8. https://doi.org/10.55225/hppa.585","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.55225/hppa.585"},{"id":null,"department":"SES","year":2024,"name":"Thorben Hülsdünker","publication":"Modulation of physical exercise intensity in motor-cognitive training of adults using the SKILLCOURT technology","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.14814/phy2.70136"},{"id":null,"department":"FNH","year":2024,"name":"Sylven Masoga","publication":"Mphafudi, G., Bopape, MM & Masoga, S. (2024). Nutritional practices of aerobic dance athletes in Limpopo province: Should we be concerned? Discobolul – Physical Education, Sport, and Kinetotherapy Journal.  63, 3, 220–232. https://doi.org/10.35189/dpeskj.2024.63.3.4.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.35189/dpeskj.2024.63.3.4"},{"id":1,"department":"FNH","year":2024,"name":"Sylven Masoga","publication":"Ramashidzha, R., Makuse, S., & Masoga, S. (2025). Dietary Practices of Aerobic Dancers and Bodybuilders in Vhembe District, Limpopo Province, South Africa Global Journal of Public Health Medicine, 7(1), 192–207. https://doi.org/10.37557/gjphm.v7i1.305","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.37557/gjphm.v7i1.305"},{"id":28,"department":"ISM","year":2025,"name":"Sophia Harith, Mathieu Marlier","publication":"Harith, S., McSweeney, M., Willem, A., Winand, M., & Marlier, M. (2025). The dark side of social innovation: integrating a digital application for sport-for-development programmes. Sport Management Review, 1-29.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/14413523.2025.2497598"},{"id":29,"department":"ISM","year":2025,"name":"Sophia Harith, Mathieu Marlier","publication":"Harith, S., Marlier, M., Chew, W. C. E., Winand, M., & Willem, A. (2025). The power of intangible resources for cause champions in sport‐for‐development: A Singapore case study. Social Inclusion, 13.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://www.cogitatiopress.com/socialinclusion/article/view/9426"},{"id":109,"department":"PT","year":2025,"name":"Raphael Martins de Abreu","publication":"ABREU, R.M.; CAIRO, B.; KARSTEN, M.; FEIEREISEN, P. Editorial: Innovative approaches to exercise assessment and prescription in non-communicable disease. 2025. Frontiers In Sports And Active Living. https://doi.org/10.3389/fspor.2025.1560372","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3389/fspor.2025.1560372"},{"id":110,"department":"PT","year":2025,"name":"Raphael Martins de Abreu","publication":"CHARLIER, L.; CORDEIRO, L.; ABREU, R.M.Effects of physical exercise on cardiometabolic health in individuals with autism spectrum disorder: A systematic review. Healthcare. https://doi.org/10.3390/healthcare13040439","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/healthcare13040439"},{"id":111,"department":"PT","year":2025,"name":"Raphael Martins de Abreu","publication":"BARBOSA-SILVA, J. ; LUC, A. ; OLIVEIRA-SOUZA, A. I. S. ; ABREU, R. M. ; CIPRIANO, J. ; SCHAETZEN, M. ; PITANCE, L. ; ARMIJO-OLIVO, S. The effectiveness of Mulligan's techniques in non-specific neck pain: a systematic review and meta-analysis. Physiotherapy Research International. https://doi.org/10.1002/pri.70045","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/pri.70045"},{"id":112,"department":"PT","year":2025,"name":"Raphael Martins de Abreu","publication":"LIPKA, A. ; LUTHARDT, C. ; TOGNACCIOLI, T. ; CAIRO, B. ; ABREU, R. M. . Heart rate variability and overtraining in soccer players: A systematic review. Physiological Reports, 2025. https://doi.org/10.14814/phy2.70357","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.14814/phy2.70357"},{"id":113,"department":"PT","year":2025,"name":"Raphael Martins de Abreu, Camilo Corbellini, Khatija Bahdur","publication":"ZUCCOTTI, G., ASCANI, F. B., ROMEO, A. F., CALCATERRA, V., & TEAM, PODIACAR. Beyond sport to combat childhood obesity: educating, engaging, and preventing through an integrated school-based campaign grounded in the values of Olympism. Frontiers in Endocrinology, 16, 1636728. https://doi.org/10.3389/fendo.2025.1636728","affiliation_1":"NO","affiliation_2":"NO","doi":"https://doi.org/10.3389/fendo.2025.1636728"},{"id":114,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Young I, Dunning J, Mourad F, Escaloni J, Bliton P, Fernández-de-Las-Peñas C. Clinimetric analysis of the numeric pain rating scale, patient-rated tennis elbow evaluation, and tennis elbow function scale in patients with lateral elbow tendinopathy. Physiother Theory Pract. 2025 Jan 10:1-9. doi: 10.1080/09593985.2025.2450090. Epub ahead of print. PMID: 39793982.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/09593985.2025.2450090"},{"id":115,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Young I, Dunning J, Mourad F, Escaloni J, Bliton P, Fernández-de-Las-Peñas C. Clinimetric analysis of the visual analogue scale and pain free mouth opening in patients with muscular temporomandibular disorder. Cranio. 2025 Feb 10:1-7. doi: 10.1080/08869634.2025.2464227. Epub ahead of print. PMID: 39927871.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/08869634.2025.2464227"},{"id":116,"department":"PT","year":2025,"name":"Firas Mourad, Raphael Martins de Abreu","publication":"Cefalì A, Santini D, Lopez G, Maselli F, Rossettini G, Crestani M, Lullo G, Young I, Dunning J, de Abreu RM, Mourad F. Effects of Breathing Exercises on Neck Pain Management: A Systematic Review with Meta-Analysis. J Clin Med. 2025 Jan 22;14(3):709. doi: 10.3390/jcm14030709. PMID: 39941380; PMCID: PMC11818914.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/jcm14030709"},{"id":117,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Cervellini M, Feller D, Maselli F, Rossettini G, Cook C, Tabrah J, Chauhan RV, Taylor A, Kerry R, Young I, Dunning J, Hutting N, Mourad F. Understanding degenerative cervical myelopathy in musculoskeletal practice. J Man Manip Ther. 2025 Jun;33(3):207-223. doi: 10.1080/10669817.2025.2465728. Epub 2025 Mar 4. PMID: 40035695; PMCID: PMC12090262.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/10669817.2025.2465728"},{"id":118,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Yousif MS, Occhipinti G, Bianchini F, Feller D, Schmid AB, Mourad F. Neurological examination for cervical radiculopathy: a scoping review. BMC Musculoskelet Disord. 2025 Apr 5;26(1):334. doi: 10.1186/s12891-025-08560-9. PMID: 40188056; PMCID: PMC11971784.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1186/s12891-025-08560-9"},{"id":119,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Ricupito R, Grassi A, Mourad F, Di Filippo L, Gobbo M, Maselli F. Anterior Cruciate Ligament Return to Play: \"A Framework for Decision Making\". J Clin Med. 2025 Mar 21;14(7):2146. doi: 10.3390/jcm14072146. PMID: 40217597; PMCID: PMC11989641.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/jcm14072146"},{"id":120,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Pagani N, Tengattini F, Zattra CM, Saraceno G, Zanin L, Mourad F, Giudice A, Pellicciari L, Cornali C, Panciani PP, Fontanella MM, Belotti F. C1-C2 fixation: Effects on cervical range of motion and quality of life. Orthop Traumatol Surg Res. 2025 Apr 17:104246. doi: 10.1016/j.otsr.2025.104246. Epub ahead of print. PMID: 40253005.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1016/j.otsr.2025.104246"},{"id":121,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Mourad F, Kranenburg R, Wilbrink W, Taylor A, Kerry R, Hutting N. Implementation of the International IFOMPT Cervical Framework: A survey among IFOMPT organisations. J Bodyw Mov Ther. 2025 Jun;42:693-697. doi: 10.1016/j.jbmt.2025.01.060. Epub 2025 Jan 30. PMID: 40325741.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1016/j.jbmt.2025.01.060"},{"id":122,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Lopez G, Landino L, Faletra A, Maselli F, Dunning J, Young I, Giovannico G, Brindisino F, Feller D, Falla D, Mourad F. Knowledge, Attitude and Practice of Italian Physiotherapists When Prescribing Exercise for People With Non-Specific Neck Pain: A National Survey. Musculoskeletal Care. 2025 Jun;23(2):e70115. doi: 10.1002/msc.70115. PMID: 40326172.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/msc.70115"},{"id":123,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Asquini G, Pisacane G, Maselli F, Mourad F, Bizzarri P, Balli E, Bagnoli C, Manzari A, Pernici M, Giusti A, Falla D. Effectiveness of Resistance Training of Masticatory Muscles for Patients With Temporomandibular Disorders: A Systematic Review. J Oral Rehabil. 2025 May 25. doi: 10.1111/joor.14021. Epub ahead of print. PMID: 40415263.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1111/joor.14021"},{"id":124,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Storari L, Piai J, Zitti M, Raffaele G, Fiorentino F, Paciotti R, Garzonio F, Ganassin G, Dunning J, Rossettini G, Feller D, Heick JD, Mourad F, Maselli F. Standardized Definition of Red Flags in Musculoskeletal Care: A Comprehensive Review of Clinical Practice Guidelines. Medicina (Kaunas). 2025 May 28;61(6):1002. doi: 10.3390/medicina61061002. PMID: 40572690; PMCID: PMC12195327.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/medicina61061002"},{"id":125,"department":"PT","year":2025,"name":"Kim Buchholtz","publication":"Burgess T, Durand P, Buchholtz K. Assessing the relationship between training load and injury inultramarathon runners: a novel approach using GeneralisedAdditive Models. SAJSM VOL. 37 NO.1 2025 (Accepted, in copyediting)","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.17159/2078-516x/2025/v37i1a20747"},{"id":126,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Young I, Dunning J, Escaloni J, et al. Reliability, construct validity, responsiveness and minimum clinically important difference of the numeric pain rating scale and shoulder pain and disability index in patients with subacromial pain syndrome. Musculoskelet Sci Pract. 2025;79:103372. doi:10.1016/j.msksp.2025.103372","affiliation_1":"NO","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1016/j.msksp.2025.103372"},{"id":127,"department":"PT","year":2025,"name":"Firas Mourad","publication":"Crestani M, Cook C, Ceccarelli E, et al. \"I'm Not the Same as I Was Before\": A Qualitative Evidence Synthesis Exploring the Experiences and Perceptions of Patients Living With Whiplash-Associated Disorders. J Orthop Sports Phys Ther. 2025;55(9):1-19. doi:10.2519/jospt.2025.13156","affiliation_1":"NO","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.2519/jospt.2025.13156"},{"id":128,"department":"PT","year":2025,"name":"Kim Buchholtz","publication":"Quilghini C, Lefflot J and Buchholtz K (2025) The effectiveness of physiotherapy for chronic headaches in patients with temporomandibular disorders: a systematic review. Front. Rehabil. Sci. 6:1647927. doi: 10.3389/fresc.2025.1647927","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3389/fresc.2025.1647927"},{"id":129,"department":"PT","year":2025,"name":"Raphael Martins de Abreu","publication":"CAMILLO, C. A. ; LORENZO, V. A. P. ; MALAGUTI, C. ; CARVALHO, C. R. F. ; RAMOS, E. M. C. ; PITTA, F. O. ; VELLOSO, M. ; HERNANDES, N. A. ; MESQUITA, R. ; MENDES, R. G. ; PINTO, A. C. P. N. ; FERNANDES, A. T. N. S. ; GULART, A. A. ; SILVEIRA, B. M. F. ; OLIVEIRA, C. C. ; OHARA, D. G. ; VIEIRA, D. R. S. ; PEREIRA1, H. L. A. ; ARCURI, J. F. ; ABREU, R. M. ; et.al . ASSOBRAFIR clinical practice guidelines in respiratory physical therapy: Exercise-based interventions in people with chronic obstructive pulmonary disease (COPD). Brazilian Journal of Physical Therapy, v. 30, p. 101539, 2025.","affiliation_1":"N/A","affiliation_2":"N/A","doi":"N/A"},{"id":130,"department":"PT","year":2025,"name":"Raphael Martins de Abreu, Camilo Corbellini","publication":"AUBRAT, P. ; ALBERT, E. ; PERREAUX, M. ; ROSSI, V. ; DE ABREU, R.M. ; CORBELLINI, C. . Pulmonary Telerehabilitation in COPD Patients: A Systematic Review to Analyse Patients? Adherence. Healthcare, v. 13, p. 1818, 2025.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.3390/healthcare13151818"},{"id":131,"department":"PT","year":2025,"name":"Raphael Martins de Abreu","publication":"RORIZ, P. I. L. ; DE ABREU, R.M. ; CAVALINI, H. F. S. ; CUNHA, E. F. D. ; TEIXEIRA, R. S. ; SILVA NETO, H. R. ; FERREIRA, A. A. ; COELHO, A. B. ; CANUTO, E. C. M. ; SILVEIRA, M. S. ; BATISTA, J. S. ; MAGALHAES, P. A. F. ; ANDRADE, A. F. D. ; Juliana Cristina Milan-Mattos ; NEVES, V. R. . Does Covid-19 impact cardiac autonomic modulation and vascular endothelial function in patients with systemic arterial hypertension?. Brazilian Journal of Respiratory, Cardiovascular and Critical Care Physiotherapy, v. 16, p. 1, 2025.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"http://dx.doi.org/10.47066/2966-4837.e00462025pt"},{"id":132,"department":"PT","year":2025,"name":"Raphael Martins de Abreu, Camilo Corbellini","publication":"SANCHEZ, E. A. ; ZALDIVA, J. N. C. ; PEREIRA, D. S. ; CORBELLINI, C. ; DE ABREU, R.M. ; SILLEVIS, R. ; COMTE, N. C. ; FORGIARINI JUNIOR, L. A. . Feasibility and safety of passive orthostatic positioning in mechanically ventilated ICU patients: A prospective observational study. MEDICINE, v. 104, p. e44476, 2025.","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.1097/md.0000000000044476"},{"id":133,"department":"PT","year":2025,"name":"Raphael Martins de Abreu, Camilo Corbellini","publication":"DELHEZ, J. ; OUGIER, J. ; ARAUJO, F. X. ; DE ABREU, R.M. ; CORBELLINI, C. . MicroRNA and DNA Methylation Adaptation Mechanism forto Endurance Training in Cardiovascular Disease: A Systematic Review. Cardiogenetics, v. 15, p. 1, 2025.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/cardiogenetics15040028"},{"id":134,"department":"PT","year":2025,"name":"Roberto Meroni","publication":"Cioeta, M., Meroni, R., Pellicciari, L., Fagnani, L., Rossi, F., & Marelli, M. (2025). Cross-cultural translation and psychometric properties of the Italian version of the Back Beliefs Questionnaire (BBQ) in patients with low back pain. Disability and Rehabilitation, 1–11. https://doi.org/10.1080/09638288.2025.2570851","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/09638288.2025.2570851"},{"id":54,"department":"SES and PT","year":2025,"name":"Khatija Bahdur and Camillo Corebellini","publication":"“PODiaCarD: a prototype of a digital twin platform for the management of pediatric obesity and related cardiometabolic complications”","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1007/s00431-025-06708-2"},{"id":55,"department":"SES","year":2025,"name":"Khatija Bahdur","publication":"Growing snow volleyball in snow-restricted countries: A pilot study","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.6018/sportk.610851"},{"id":null,"department":"SES","year":2025,"name":"Fraser Carson","publication":"Orhan, S. and Carson, F. (2025). Being a team captain in professional soccer: Perceptions and experiences from the head coach perspective. Journal of Sport Psychology in Action. 1–15. doi.org/10.1080/21520704.2025.2455156","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/21520704.2025.2455156"},{"id":null,"department":"SES","year":2025,"name":"Fraser Carson, Khatija Bahdur","publication":"Carson, F., Nemcic Bojic, T., & Bahdur, K. Insights into coaching a women's national futsal team. Frontiers in Sports and Active Living, 7, 1533224. doi: 10.3389/fspor.2025.1533224","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3389/fspor.2025.1533224"},{"id":null,"department":"SES","year":2025,"name":"Fraser Carson","publication":"Aboagye, E., Carson, F. and Omoniyi Moses, M. (2026). Drivers for women to become high-performance football coaches in Africa. International Sport Coaching Journal, 13(2), 281-289.","affiliation_1":"NO","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1123/iscj.2024-0104"},{"id":null,"department":"R&D","year":2025,"name":"Renato Baptista","publication":"Crisafulli, O., Baptista, R., Drid, P., Grattarola, L., Bottoni, G., Lavaselli, E., ... & D'Antona, G. (2025). Analysis of Body Fluid Distribution, Phase Angle and Its Association With Maximal Oxygen Consumption in Facioscapulohumeral Dystrophy: An Observational Study. Health Science Reports, 8(1), e70335.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/hsr2.70335"},{"id":null,"department":"R&D","year":2025,"name":"Renato Baptista","publication":"Crisafulli, O., Baptista, R., Bottoni, G., Grattarola, L., Tupler, R., Lavaselli, E., ... & D’Antona, G. (2025). Unraveling the link between resting metabolic rate and phase angle in facioscapulohumeral dystrophy: a comparative and associative analysis. European Journal of Applied Physiology, 1-14.","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1007/s00421-025-05853-8"},{"id":null,"department":"SES","year":2025,"name":"Thorben Hülsdünker","publication":"Active motor-cognitive recovery supports reactive agility performance in trained athletes","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1002/ejsc.12231"},{"id":null,"department":"SES","year":2025,"name":"Thorben Hülsdünker","publication":"Cortical activation and functional connectivity in visual-cognitive-motor networks during motor-cognitive exercise","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1016/j.bbr.2025.115491"},{"id":null,"department":"SES","year":2025,"name":"Thorben Hülsdünker","publication":"Cognitive costs in motor-cognitive performance assessments depend on movement complexity and cognitive task design","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3389/fspor.2025.1482976"},{"id":2,"department":"R&D","year":2025,"name":"Renato Baptista\nSerena Pizzocaro\nAlessandro De Nunzio","publication":"Soldi, R., Guerra, B. M. V., Sozzi, S., Russo, L., Pizzocaro, S., Baptista, R., De Nunzio, A. M., Schmid, M., & Ramat, S. (2025). Deep Learning Models Optimization for Gait Phase Identification from EMG Data During Exoskeleton-Assisted Walking. Biomimetics, 10(9), 617. https://doi.org/10.3390/biomimetics10090617","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3390/biomimetics10090617"},{"id":null,"department":"SES","year":2025,"name":"Khatija Bahdur, Fraser Carson","publication":"Bahdur, K, Nemcic Bojic, T., and Carson, F. (2025). Editorial: Coaching female athletes. Frontiers in Sports and Active Living, 7, 1690341. doi: 10.3389/fspor.2025.1690341","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.3389/fspor.2025.1690341"},{"id":null,"department":"SES","year":2026,"name":"Fraser Carson","publication":"Aboagye, E., Mamle Tetteh, P., Kwaku Ofori, P., & Carson, F. (2026). Exploring the challenges of female high-performance football coaches in Africa. Sports Coaching Review, 1–12. https://doi.org/10.1080/21640629.2026.2613567","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1080/21640629.2026.2613567"},{"id":null,"department":"SES","year":2026,"name":"Fraser Carson","publication":"Legret-Brandon, T. and Carson, F. (2026). Impact of concussion on rugby players’ physical attributes and risk of re-injury: A scoping review. Performance Enhancement and Health, 14(3), 100428. doi.org/10.1016/j.peh.2026.100428","affiliation_1":"LUNEX","affiliation_2":"NO","doi":"https://doi.org/10.1016/j.peh.2026.100428"},{"id":null,"department":"SES","year":2026,"name":"Fraser Carson","publication":"Lim, J., Fyfe, J.J., Orssatto, L.B.R., Hendy, A.M., Tait, J.L. and Carson, F. (in press). The effect of motor imagery on corticospinal excitability and inhibition in healthy adults: A systematic review. Brain and Cognition, 195, 106428. doi.org/10.1016/j.bandc.2026.106428","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1016/j.bandc.2026.106428"},{"id":null,"department":"SES","year":2026,"name":"Fraser Carson","publication":"Aboagye, E., Omoniyi Moses, M. and Carson, F. (2026). Reflections from female high-performance coaches working in male-dominated football clubs in Africa. International Sport Coaching Journal, Published ahead of print. doi.org/10.1123/iscj.2025-0088","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://doi.org/10.1123/iscj.2025-0088"},{"id":null,"department":"SES","year":2026,"name":"Fraser Carson","publication":"Aboagye, E., Carson, F. and Moses, M.O. (2026). Challenges for high-performance women sport coaches: A systematic review. German Journal of Exercise and Sport Research. doi.org/10.1007/s12662-026-01122-8","affiliation_1":"LUNEX","affiliation_2":"Luxembourg Health & Sport Sciences Research Institute (LHSSRI)","doi":"https://link.springer.com/article/10.1007/s12662-026-01122-8"}];
+
+// Normalise department names (trim whitespace)
+RAW.forEach(d => { d.department = d.department.trim(); });
+
+let filtered = [...RAW];
+
+// ── Unique sorted values ──────────────────────────────────────────────
+function uniq(arr) { return [...new Set(arr)].filter(Boolean).sort((a,b) => String(a).localeCompare(String(b), undefined, {numeric:true})); }
+function vals(field) { return uniq(RAW.map(d => d[field])); }
+
+// ── Populate filter dropdowns ─────────────────────────────────────────
+function populateFilters() {
+  const sel = (id, items) => {
+    const el = document.getElementById(id);
+    const cur = el.value;
+    // keep first "All" option, re-add rest
+    while (el.options.length > 1) el.remove(1);
+    items.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      el.appendChild(o);
+    });
+    if (items.includes(cur)) el.value = cur;
+  };
+  sel('f-year', vals('year'));
+  sel('f-dept', vals('department'));
+  sel('f-aff1', vals('affiliation_1'));
+  sel('f-aff2', vals('affiliation_2'));
+}
+
+function getFilters() {
+  return {
+    year: document.getElementById('f-year').value,
+    dept: document.getElementById('f-dept').value,
+    aff1: document.getElementById('f-aff1').value,
+    aff2: document.getElementById('f-aff2').value,
+  };
+}
+
+function applyFilters() {
+  const f = getFilters();
+  filtered = RAW.filter(d =>
+    (!f.year || String(d.year) === f.year) &&
+    (!f.dept || d.department === f.dept) &&
+    (!f.aff1 || d.affiliation_1 === f.aff1) &&
+    (!f.aff2 || d.affiliation_2 === f.aff2)
+  );
+  render();
+}
+
+function resetFilters() {
+  ['f-year','f-dept','f-aff1','f-aff2'].forEach(id => { document.getElementById(id).value = ''; });
+  applyFilters();
+}
+
+['f-year','f-dept','f-aff1','f-aff2'].forEach(id => {
+  document.getElementById(id).addEventListener('change', applyFilters);
+});
+
+// ── Metrics ───────────────────────────────────────────────────────────
+function updateMetrics() {
+  const total = filtered.length;
+  const depts = uniq(filtered.map(d => d.department));
+  const years = uniq(filtered.map(d => d.year).filter(Boolean));
+  const dual  = filtered.filter(d => d.affiliation_2 && d.affiliation_2 !== 'NO' && d.affiliation_2 !== 'N/A').length;
+  const dualPct = total > 0 ? Math.round(dual/total*100) : 0;
+
+  document.getElementById('m-total').textContent = total;
+  document.getElementById('m-total-sub').textContent = total === RAW.length ? 'All publications' : `of ${RAW.length} total`;
+  document.getElementById('m-depts').textContent = depts.length;
+  document.getElementById('m-depts-sub').textContent = depts.join(', ') || '—';
+  document.getElementById('m-years').textContent = years.length;
+  document.getElementById('m-years-sub').textContent = years.join(', ') || '—';
+  document.getElementById('m-dual').textContent = dual;
+  document.getElementById('m-dual-sub').textContent = `${dualPct}% of filtered articles`;
+}
+
+// ── Charts ────────────────────────────────────────────────────────────
+let chartDept = null, chartYear = null;
+
+const PALETTE_BLUE = [
+  '#2563eb','#3b82f6','#60a5fa','#93c5fd','#bfdbfe','#dbeafe','#eff6ff','#1d4ed8'
+];
+const PALETTE_TEAL = [
+  '#0891b2','#06b6d4','#22d3ee','#67e8f9','#a5f3fc','#cffafe','#e0f9fc','#0e7490'
+];
+
+function buildChart(canvasId, existing, labels, data, palette, indexAxis = 'x') {
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  if (existing) existing.destroy();
+
+  const bgColors = labels.map((_, i) => palette[i % palette.length]);
+
+  return new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: bgColors,
+        borderRadius: 5,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      indexAxis,
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.raw} article${ctx.raw !== 1 ? 's' : ''}`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: '#f0f1f3' }, ticks: { font: { size: 12 } } },
+        y: { grid: { color: '#f0f1f3' }, ticks: { font: { size: 12 }, precision: 0 } }
+      }
+    }
+  });
+}
+
+function updateCharts() {
+  // By department
+  const deptCounts = {};
+  filtered.forEach(d => { deptCounts[d.department] = (deptCounts[d.department]||0) + 1; });
+  const deptLabels = Object.keys(deptCounts).sort();
+  const deptData   = deptLabels.map(k => deptCounts[k]);
+  chartDept = buildChart('chart-dept', chartDept, deptLabels, deptData, PALETTE_BLUE);
+
+  // By year
+  const yearCounts = {};
+  filtered.forEach(d => { if (d.year) yearCounts[d.year] = (yearCounts[d.year]||0) + 1; });
+  const yearLabels = Object.keys(yearCounts).sort();
+  const yearData   = yearLabels.map(k => yearCounts[k]);
+  chartYear = buildChart('chart-year', chartYear, yearLabels, yearData, PALETTE_TEAL);
+}
+
+// ── Pivot Table ───────────────────────────────────────────────────────
+function buildPivot() {
+  const rowField = document.getElementById('pivot-row').value;
+  const colField = document.getElementById('pivot-col').value;
+
+  const rowVals = uniq(filtered.map(d => String(d[rowField])));
+  const colVals = uniq(filtered.map(d => String(d[colField])));
+
+  // Count matrix
+  const matrix = {};
+  rowVals.forEach(r => { matrix[r] = {}; colVals.forEach(c => { matrix[r][c] = 0; }); });
+  filtered.forEach(d => {
+    const r = String(d[rowField]);
+    const c = String(d[colField]);
+    if (matrix[r] && matrix[r][c] !== undefined) matrix[r][c]++;
+  });
+
+  // Row & col totals
+  const rowTotals = {};
+  rowVals.forEach(r => { rowTotals[r] = colVals.reduce((s, c) => s + matrix[r][c], 0); });
+  const colTotals = {};
+  colVals.forEach(c => { colTotals[c] = rowVals.reduce((s, r) => s + matrix[r][c], 0); });
+  const grandTotal = rowVals.reduce((s, r) => s + rowTotals[r], 0);
+
+  // Find max value for heatmap
+  const allVals = rowVals.flatMap(r => colVals.map(c => matrix[r][c]));
+  const maxVal = Math.max(...allVals, 1);
+
+  function heatClass(v) {
+    if (v === 0) return 'zero';
+    const pct = v / maxVal;
+    if (pct >= .8) return 'heat-5';
+    if (pct >= .6) return 'heat-4';
+    if (pct >= .4) return 'heat-3';
+    if (pct >= .2) return 'heat-2';
+    return 'heat-1';
+  }
+
+  const fieldLabel = { department: 'Department', year: 'Year', affiliation_1: 'Affiliation 1', affiliation_2: 'Affiliation 2' };
+
+  let html = '<thead><tr>';
+  html += `<th>${fieldLabel[rowField]} / ${fieldLabel[colField]}</th>`;
+  colVals.forEach(c => { html += `<th class="num">${c}</th>`; });
+  html += '<th class="num total-col">Total</th></tr></thead><tbody>';
+
+  rowVals.forEach(r => {
+    html += `<tr><td><strong>${r}</strong></td>`;
+    colVals.forEach(c => {
+      const v = matrix[r][c];
+      html += `<td class="num ${heatClass(v)}">${v || '—'}</td>`;
+    });
+    html += `<td class="num total-col">${rowTotals[r]}</td></tr>`;
+  });
+
+  // Totals row
+  html += '<tr class="total-row"><td><strong>Total</strong></td>';
+  colVals.forEach(c => { html += `<td class="num">${colTotals[c]}</td>`; });
+  html += `<td class="num total-col">${grandTotal}</td></tr>`;
+  html += '</tbody>';
+
+  document.getElementById('pivot-table').innerHTML = html;
+}
+
+['pivot-row','pivot-col'].forEach(id => {
+  document.getElementById(id).addEventListener('change', buildPivot);
+});
+
+// ── Article List ──────────────────────────────────────────────────────
+function updateArticleList() {
+  const list = document.getElementById('article-list');
+  const badge = document.getElementById('article-count');
+  badge.textContent = `${filtered.length} article${filtered.length !== 1 ? 's' : ''}`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="no-results">No articles match the current filters.</div>';
+    return;
+  }
+
+  const sorted = [...filtered].sort((a,b) => b.year - a.year || a.department.localeCompare(b.department));
+
+  list.innerHTML = sorted.map(d => {
+    const hasDual = d.affiliation_2 && d.affiliation_2 !== 'NO' && d.affiliation_2 !== 'N/A';
+    const dualBadge = hasDual ? ` &middot; <span style="color:var(--warning)">Dual affiliation</span>` : '';
+    const doiLink = d.doi ? `<a class="article-doi" href="${d.doi}" target="_blank" rel="noopener">DOI &rarr;</a>` : '';
+    return `<div class="article-item">
+      <div>
+        <div class="article-dept">${d.department}</div>
+      </div>
+      <div>
+        <div class="article-pub">${escHtml(d.publication)}</div>
+        <div class="article-meta">${escHtml(d.name)}${dualBadge}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="article-year">${d.year}</div>
+        ${doiLink}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Main render ───────────────────────────────────────────────────────
+function render() {
+  updateMetrics();
+  updateCharts();
+  buildPivot();
+  updateArticleList();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+populateFilters();
+render();
+</script>
+</body>
+</html>
